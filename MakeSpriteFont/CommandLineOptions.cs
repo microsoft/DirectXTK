@@ -23,9 +23,6 @@ namespace MakeSpriteFont
     // Feature levels
     public enum FeatureLevel
     {
-        FL9_1,
-        FL9_2,
-        FL9_3,
         FL10_0,
         FL10_1,
         FL11_0,
@@ -87,7 +84,7 @@ namespace MakeSpriteFont
 
 
         // Controls texture-size based warnings
-        public FeatureLevel FeatureLevel = FeatureLevel.FL9_1;
+        public FeatureLevel FeatureLevel = FeatureLevel.FL10_0;
 
 
         // For large fonts, the default tightest pack is too slow
