@@ -73,6 +73,9 @@ jobs:
           - toolver: '14'
             build_type: arm64ec-Release
             arch: amd64_arm64
+          - toolver: '14'
+            build_type: x64-VS
+            arch: amd64
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
