@@ -92,13 +92,6 @@ namespace MakeSpriteFont
                     Console.WriteLine("WARNING: Resulting texture requires a Feature Level 10.0 or later device.");
                 }
             }
-            else if (bitmap.Width > 2048 || bitmap.Height > 2048)
-            {
-                if (options.FeatureLevel < FeatureLevel.FL9_3)
-                {
-                    Console.WriteLine("WARNING: Resulting texture requires a Feature Level 9.3 or later device.");
-                }
-            }
 
             // Adjust line and character spacing.
             lineSpacing += options.LineSpacing;

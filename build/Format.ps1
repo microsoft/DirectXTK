@@ -30,7 +30,8 @@ https://github.com/microsoft/DirectXTK
 param(
     [switch] $Check,
     [Alias('UseLLVM')]
-    [switch] $LLVM
+    [switch] $LLVM,
+    [switch] $Wiki
 )
 
 $ErrorActionPreference = 'Stop'
@@ -68,9 +69,13 @@ if ($clangFormatVersion -notmatch "\b$([regex]::Escape($requiredClangFormatVersi
     throw "clang-format version $requiredClangFormatVersion is required; found: $clangFormatVersion"
 }
 
+$filter = '\\(?:\.git|\.vs|build|Tests|vcpkg_installed'
+if (-not $Wiki) { $filter += '|wiki' }
+$filter += ')\\'
+
 $sourceFiles = Get-ChildItem -LiteralPath $repoRoot -Recurse|
     Where-Object {
-        $_.FullName -notmatch '\\(?:\.git|\.vs|build|Tests|vcpkg_installed|wiki)\\' -and $_.Extension -in '.c','.cc','.cpp','.cxx','.h','.hh','.hpp','.inl'
+        $_.FullName -notmatch $filter -and $_.Extension -in '.c','.cc','.cpp','.cxx','.h','.hh','.hpp','.inl'
     }
 
 if ($sourceFiles.Count -eq 0) {
