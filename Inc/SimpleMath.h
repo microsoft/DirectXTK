@@ -121,8 +121,10 @@ namespace DirectX
 
             // Comparison operators
 #if (__cplusplus >= 202002L)
-            bool operator==(Rectangle const&) const    = default;
-            auto operator<= > (Rectangle const&) const = default;
+            bool operator==(Rectangle const&) const = default;
+            // clang-format off
+            auto operator<=>(Rectangle const&) const = default;
+            // clang-format on
 #else
             bool operator==(Rectangle const& r) const noexcept
             {
@@ -1417,8 +1419,10 @@ namespace DirectX
 
             // Comparison operators
 #if (__cplusplus >= 202002L)
-            bool operator==(Viewport const&) const    = default;
-            auto operator<= > (Viewport const&) const = default;
+            bool operator==(Viewport const&) const = default;
+            // clang-format off
+            auto operator<=>(Viewport const&) const = default;
+            // clang-format on
 #else
             bool operator==(Viewport const& vp) const noexcept;
             bool operator!=(Viewport const& vp) const noexcept;
