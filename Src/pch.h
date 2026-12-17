@@ -133,6 +133,7 @@
 #endif
 
 #define _USE_MATH_DEFINES
+#include <atomic>
 #include <algorithm>
 #include <array>
 #include <cassert>
