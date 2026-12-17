@@ -109,14 +109,10 @@ public:
 #endif
         if (SUCCEEDED(hr))
         {
-        #if defined(GAMEINPUT_API_VERSION) && (GAMEINPUT_API_VERSION == 4)
-            ThrowIfFailed(mGameInput->RegisterDeviceCallback(nullptr,
-                GameInputKindKeyboard,
-                this,
-                OnGameInputDevice,
-                &mDeviceToken));
+#if defined(GAMEINPUT_API_VERSION) && (GAMEINPUT_API_VERSION >= 4)
+            ThrowIfFailed(mGameInput->RegisterDeviceCallback(nullptr, GameInputKindKeyboard, this, OnGameInputDevice, &mDeviceToken));
 
-        #else // GAMEINPUT_API_VERSION <= 3
+#else  // GAMEINPUT_API_VERSION <= 3
             ThrowIfFailed(mGameInput->RegisterDeviceCallback(nullptr,
                 GameInputKindKeyboard,
                 GameInputDeviceConnected,
@@ -125,7 +121,7 @@ public:
                 OnGameInputDevice,
                 &mDeviceToken));
 
-        #endif // GAMEINPUT_API_VERSION
+#endif // GAMEINPUT_API_VERSION
         }
         else
         {
@@ -203,7 +199,7 @@ public:
 
     bool IsConnected() const { return mConnected > 0; }
 
-    Keyboard* mOwner;
+    Keyboard*             mOwner;
     std::atomic<uint32_t> mConnected;
 
     static Keyboard::Impl* s_keyboard;
@@ -216,7 +212,7 @@ private:
 
     mutable GameInputKeyState mKeyState[c_MaxSimultaneousKeys];
 
-    #if defined(GAMEINPUT_API_VERSION) && (GAMEINPUT_API_VERSION >= 4)
+#if defined(GAMEINPUT_API_VERSION) && (GAMEINPUT_API_VERSION >= 4)
     static void CALLBACK OnGameInputDevice(_In_ GameInputCallbackToken,
         _In_ void*                              context,
         _In_ GameInputDeviceEvent               deviceEvent,
@@ -236,12 +232,13 @@ private:
             uint32_t count = impl->mConnected.load(std::memory_order_relaxed);
             if (count > 0)
             {
-                std::ignore = impl->mConnected.compare_exchange_weak(count, count - 1, std::memory_order_relaxed, std::memory_order_relaxed);
+                std::ignore
+                    = impl->mConnected.compare_exchange_weak(count, count - 1, std::memory_order_relaxed, std::memory_order_relaxed);
             }
         }
     }
 
-    #else // GAMEINPUT_API_VERSION <= 3
+#else  // GAMEINPUT_API_VERSION <= 3
     static void CALLBACK OnGameInputDevice(_In_ GameInputCallbackToken,
         _In_ void*                              context,
         _In_ IGameInputDevice*,
@@ -263,7 +260,7 @@ private:
             --impl->mConnected;
         }
     }
-    #endif // GAMEINPUT_API_VERSION
+#endif // GAMEINPUT_API_VERSION
 
 #if !defined(_GAMING_XBOX) && !defined(GAMEINPUT_API_VERSION)
     static HMODULE           s_gameInputModule;

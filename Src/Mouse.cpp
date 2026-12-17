@@ -114,14 +114,10 @@ public:
 #endif
         if (SUCCEEDED(hr))
         {
-        #if defined(GAMEINPUT_API_VERSION) && (GAMEINPUT_API_VERSION == 4)
-            ThrowIfFailed(mGameInput->RegisterDeviceCallback(nullptr,
-                GameInputKindMouse,
-                this,
-                OnGameInputDevice,
-                &mDeviceToken));
+#if defined(GAMEINPUT_API_VERSION) && (GAMEINPUT_API_VERSION >= 4)
+            ThrowIfFailed(mGameInput->RegisterDeviceCallback(nullptr, GameInputKindMouse, this, OnGameInputDevice, &mDeviceToken));
 
-        #else // GAMEINPUT_API_VERSION <= 3
+#else  // GAMEINPUT_API_VERSION <= 3
             ThrowIfFailed(mGameInput->RegisterDeviceCallback(nullptr,
                 GameInputKindMouse,
                 GameInputDeviceConnected,
@@ -129,7 +125,7 @@ public:
                 this,
                 OnGameInputDevice,
                 &mDeviceToken));
-        #endif // GAMEINPUT_API_VERSION
+#endif // GAMEINPUT_API_VERSION
         }
         else
         {
@@ -316,9 +312,9 @@ public:
         }
     }
 
-    State    mState;
-    Mouse*   mOwner;
-    float    mScale;
+    State                 mState;
+    Mouse*                mOwner;
+    float                 mScale;
     std::atomic<uint32_t> mConnected;
 
     static Mouse::Impl* s_mouse;
@@ -342,7 +338,7 @@ private:
 
     friend void Mouse::ProcessMessage(UINT message, WPARAM wParam, LPARAM lParam);
 
-    #if defined(GAMEINPUT_API_VERSION) && (GAMEINPUT_API_VERSION >= 4)
+#if defined(GAMEINPUT_API_VERSION) && (GAMEINPUT_API_VERSION >= 4)
     static void CALLBACK OnGameInputDevice(_In_ GameInputCallbackToken,
         _In_ void*                              context,
         _In_ GameInputDeviceEvent               deviceEvent,
@@ -362,12 +358,13 @@ private:
             uint32_t count = impl->mConnected.load(std::memory_order_relaxed);
             if (count > 0)
             {
-                std::ignore = impl->mConnected.compare_exchange_weak(count, count - 1, std::memory_order_relaxed, std::memory_order_relaxed);
+                std::ignore
+                    = impl->mConnected.compare_exchange_weak(count, count - 1, std::memory_order_relaxed, std::memory_order_relaxed);
             }
         }
     }
 
-    #else // GAMEINPUT_API_VERSION <= 3
+#else  // GAMEINPUT_API_VERSION <= 3
     static void CALLBACK OnGameInputDevice(_In_ GameInputCallbackToken,
         _In_ void*                              context,
         _In_ IGameInputDevice*,
@@ -389,7 +386,7 @@ private:
             --impl->mConnected;
         }
     }
-    #endif // GAMEINPUT_API_VERSION
+#endif // GAMEINPUT_API_VERSION
 
     void ClipToWindow() noexcept
     {
