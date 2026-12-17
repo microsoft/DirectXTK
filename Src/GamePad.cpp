@@ -90,6 +90,8 @@ using namespace GameInput::v1;
 using namespace GameInput::v2;
 #elif defined(GAMEINPUT_API_VERSION) && (GAMEINPUT_API_VERSION == 3)
 using namespace GameInput::v3;
+#elif defined(GAMEINPUT_API_VERSION) && (GAMEINPUT_API_VERSION == 4)
+using namespace GameInput::v4;
 #endif
 
 using GameInputCreateFn = HRESULT (*)(IGameInput**);
@@ -137,13 +139,22 @@ public:
 #endif
         if (SUCCEEDED(hr))
         {
-            ThrowIfFailed(mGameInput->RegisterDeviceCallback(nullptr,
-                GameInputKindGamepad,
-                GameInputDeviceConnected,
-                GameInputBlockingEnumeration,
-                this,
-                OnGameInputDevice,
-                &mDeviceToken));
+            #if defined(GAMEINPUT_API_VERSION) && (GAMEINPUT_API_VERSION == 4)
+                ThrowIfFailed(mGameInput->RegisterDeviceCallback(nullptr,
+                    GameInputKindGamepad,
+                    this,
+                    OnGameInputDevice,
+                    &mDeviceToken));
+
+            #else // GAMEINPUT_API_VERSION <= 3
+                ThrowIfFailed(mGameInput->RegisterDeviceCallback(nullptr,
+                    GameInputKindGamepad,
+                    GameInputDeviceConnected,
+                    GameInputBlockingEnumeration,
+                    this,
+                    OnGameInputDevice,
+                    &mDeviceToken));
+            #endif // GAMEINPUT_API_VERSION
         }
         else
         {
@@ -189,8 +200,11 @@ public:
     void GetState(int player, _Out_ State& state, DeadZone deadZoneMode)
     {
         memset(&state, 0, sizeof(State));
-
         IGameInputDevice* device = nullptr;
+
+    #if defined(GAMEINPUT_API_VERSION) && (GAMEINPUT_API_VERSION >= 4)
+        std::lock_guard<std::mutex> lock(mMutex);
+    #endif
 
         if (player >= 0 && player < MAX_PLAYER_COUNT)
         {
@@ -268,6 +282,10 @@ public:
 
     void GetCapabilities(int player, _Out_ Capabilities& caps)
     {
+    #if defined(GAMEINPUT_API_VERSION) && (GAMEINPUT_API_VERSION >= 4)
+        std::lock_guard<std::mutex> lock(mMutex);
+    #endif
+
         if (player == c_MostRecent)
             player = mMostRecentGamepad;
 
@@ -276,6 +294,17 @@ public:
             IGameInputDevice* device = mInputDevices[player].Get();
             if (device)
             {
+#if defined(GAMEINPUT_API_VERSION) && (GAMEINPUT_API_VERSION >= 4)
+                if (device->IsConnected())
+                {
+                    caps.connected   = true;
+                    caps.gamepadType = Capabilities::GAMEPAD;
+                    device->GetDeviceId(&caps.id);
+                    caps.vid         = device->GetVendorId();
+                    caps.pid         = device->GetProductId();
+                    return;
+                }
+#else
                 if (device->GetDeviceStatus() & GameInputDeviceConnected)
                 {
 #if defined(GAMEINPUT_API_VERSION) && (GAMEINPUT_API_VERSION >= 1)
@@ -291,6 +320,7 @@ public:
                     caps.pid         = deviceInfo->productId;
                     return;
                 }
+#endif
                 else
                 {
                     mInputDevices[player].Reset();
@@ -303,6 +333,10 @@ public:
 
     bool SetVibration(int player, float leftMotor, float rightMotor, float leftTrigger, float rightTrigger) noexcept
     {
+    #if defined(GAMEINPUT_API_VERSION) && (GAMEINPUT_API_VERSION >= 4)
+        std::lock_guard<std::mutex> lock(mMutex);
+    #endif
+
         if (player == c_MostRecent)
             player = mMostRecentGamepad;
 
@@ -323,6 +357,10 @@ public:
 
     void Suspend() noexcept
     {
+    #if defined(GAMEINPUT_API_VERSION) && (GAMEINPUT_API_VERSION >= 4)
+        std::lock_guard<std::mutex> lock(mMutex);
+    #endif
+
         for (int player = 0; player < MAX_PLAYER_COUNT; ++player)
         {
             IGameInputDevice* device = mInputDevices[player].Get();
@@ -335,15 +373,28 @@ public:
 
     void Resume() noexcept
     {
+    #if defined(GAMEINPUT_API_VERSION) && (GAMEINPUT_API_VERSION >= 4)
+        std::lock_guard<std::mutex> lock(mMutex);
+    #endif
+
         for (int player = 0; player < MAX_PLAYER_COUNT; ++player)
         {
             IGameInputDevice* device = mInputDevices[player].Get();
             if (device)
             {
+                #if defined(GAMEINPUT_API_VERSION) && (GAMEINPUT_API_VERSION == 4)
+                if (!device->IsConnected())
+                {
+                    mInputDevices[player].Reset();
+                }
+
+                #else // GAMEINPUT_API_VERSION <= 3
                 if (!(device->GetDeviceStatus() & GameInputDeviceConnected))
                 {
                     mInputDevices[player].Reset();
                 }
+
+                #endif // GAMEINPUT_API_VERSION
             }
         }
     }
@@ -352,6 +403,10 @@ public:
     {
         if (!device)
             return false;
+
+    #if defined(GAMEINPUT_API_VERSION) && (GAMEINPUT_API_VERSION >= 4)
+        std::lock_guard<std::mutex> lock(mMutex);
+    #endif
 
         if (player == c_MostRecent)
             player = mMostRecentGamepad;
@@ -386,6 +441,66 @@ private:
 
     int mMostRecentGamepad;
 
+    #if defined(GAMEINPUT_API_VERSION) && (GAMEINPUT_API_VERSION >= 4)
+    std::mutex mMutex;
+
+    static void CALLBACK OnGameInputDevice(_In_ GameInputCallbackToken,
+        _In_ void*                              context,
+        _In_ GameInputDeviceEvent               deviceEvent,
+        _In_ IGameInputDevice*                  device) noexcept
+    {
+        if (!context)
+            return;
+
+        auto impl = reinterpret_cast<GamePad::Impl*>(context);
+        std::lock_guard<std::mutex> lock(impl->mMutex);
+
+        if (deviceEvent == GameInputDeviceEventConnected)
+        {
+            size_t empty = MAX_PLAYER_COUNT;
+            size_t k     = 0;
+            for (; k < MAX_PLAYER_COUNT; ++k)
+            {
+                if (impl->mInputDevices[k].Get() == device)
+                {
+                    impl->mMostRecentGamepad = static_cast<int>(k);
+                    break;
+                }
+                else if (!impl->mInputDevices[k])
+                {
+                    if (empty >= MAX_PLAYER_COUNT)
+                        empty = k;
+                }
+            }
+
+            if (k >= MAX_PLAYER_COUNT)
+            {
+                if (empty < MAX_PLAYER_COUNT)
+                {
+                    impl->mInputDevices[empty] = device;
+                    impl->mMostRecentGamepad   = static_cast<int>(empty);
+                }
+            }
+        }
+        else if (deviceEvent == GameInputDeviceEventDisconnected)
+        {
+            for (size_t k = 0; k < MAX_PLAYER_COUNT; ++k)
+            {
+                if (impl->mInputDevices[k].Get() == device)
+                {
+                    impl->mInputDevices[k].Reset();
+                    break;
+                }
+            }
+        }
+
+        if (impl->mCtrlChanged != INVALID_HANDLE_VALUE)
+        {
+            SetEvent(impl->mCtrlChanged);
+        }
+    }
+
+    #else // GAMEINPUT_API_VERSION <= 3
     static void CALLBACK OnGameInputDevice(_In_ GameInputCallbackToken,
         _In_ void*                              context,
         _In_ IGameInputDevice*                  device,
@@ -440,6 +555,7 @@ private:
             SetEvent(impl->mCtrlChanged);
         }
     }
+    #endif // GAMEINPUT_API_VERSION
 
 #if !defined(_GAMING_XBOX) && !defined(GAMEINPUT_API_VERSION)
     static HMODULE           s_gameInputModule;
