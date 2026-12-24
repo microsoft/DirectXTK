@@ -126,13 +126,13 @@ jobs:
 
       - if: (matrix.build_type == 'x64-Release') || (matrix.build_type == 'x86-Release')
         name: 'Configure SimpleMath (C++20)'
-        working-directory: ${{ github.workspace }}/Tests/SimpleMath
+        working-directory: ${{ github.workspace }}/Tests/SimpleMathTest
         run: >
           cmake --preset=${{ matrix.build_type }} -DBUILD_CXX20=ON
 
       - if: (matrix.build_type == 'x64-Release') || (matrix.build_type == 'x86-Release')
         name: 'Build SimpleMath (C++20)'
-        working-directory: ${{ github.workspace }}/Tests/SimpleMath
+        working-directory: ${{ github.workspace }}/Tests/SimpleMathTest
         run: cmake --build out\build\${{ matrix.build_type }}
 
   build2026:
