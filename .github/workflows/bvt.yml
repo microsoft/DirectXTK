@@ -45,7 +45,6 @@ jobs:
       fail-fast: false
 
       matrix:
-        toolver: ['14.29', '14']
         build_type: [x64-Release, x64-Release-Win10]
         arch: [amd64]
 
@@ -65,7 +64,6 @@ jobs:
       - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
         with:
           arch: ${{ matrix.arch }}
-          toolset: ${{ matrix.toolver }}
 
       - name: 'Configure CMake'
         working-directory: ${{ github.workspace }}

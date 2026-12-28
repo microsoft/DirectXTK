@@ -44,39 +44,24 @@ jobs:
       fail-fast: false
 
       matrix:
-        toolver: ['14.29', '14']
         build_type: [x64-Debug, x64-Release]
         arch: [amd64]
         include:
-          - toolver: '14.29'
-            build_type: x86-Debug
+          - build_type: x86-Debug
             arch: amd64_x86
-          - toolver: '14.29'
-            build_type: x86-Release
+          - build_type: x86-Release
             arch: amd64_x86
-          - toolver: '14'
-            build_type: x86-Debug
-            arch: amd64_x86
-          - toolver: '14'
-            build_type: x86-Release
-            arch: amd64_x86
-          - toolver: '14'
-            build_type: x64-Debug-Clang
+          - build_type: x64-Debug-Clang
             arch: amd64
-          - toolver: '14'
-            build_type: x64-Release-Clang
+          - build_type: x64-Release-Clang
             arch: amd64
-          - toolver: '14'
-            build_type: x86-Debug-Clang
+          - build_type: x86-Debug-Clang
             arch: amd64_x86
-          - toolver: '14'
-            build_type: x86-Release-Clang
+          - build_type: x86-Release-Clang
             arch: amd64_x86
-          - toolver: '14'
-            build_type: x64-VS
+          - build_type: x64-VS
             arch: amd64
-          - toolver: '14'
-            build_type: x86-VS
+          - build_type: x86-VS
             arch: amd64_x86
 
     steps:
@@ -88,7 +73,6 @@ jobs:
       - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
         with:
           arch: ${{ matrix.arch }}
-          toolset: ${{ matrix.toolver }}
 
       - name: 'Configure CMake'
         working-directory: ${{ github.workspace }}
