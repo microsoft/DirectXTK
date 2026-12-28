@@ -338,6 +338,8 @@ namespace DirectX
         using GameInputDevice_t = GameInput::v2::IGameInputDevice;
 #elif defined(GAMEINPUT_API_VERSION) && (GAMEINPUT_API_VERSION == 3)
         using GameInputDevice_t = GameInput::v3::IGameInputDevice;
+#elif defined(GAMEINPUT_API_VERSION) && (GAMEINPUT_API_VERSION == 4)
+        using GameInputDevice_t = GameInput::v4::IGameInputDevice;
 #else
         using GameInputDevice_t = ::IGameInputDevice;
 #endif
