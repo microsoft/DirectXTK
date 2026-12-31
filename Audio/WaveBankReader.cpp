@@ -179,6 +179,8 @@ namespace
             case TAG_ADPCM: {
                 uint32_t const blockAlign           = BlockAlign();
                 uint32_t const samplesPerAdpcmBlock = AdpcmSamplesPerBlock();
+                if (!samplesPerAdpcmBlock)
+                    return 0;
                 return blockAlign * nSamplesPerSec / samplesPerAdpcmBlock;
             }
 
@@ -200,6 +202,8 @@ namespace
 
         DWORD AdpcmSamplesPerBlock() const noexcept
         {
+            if (!nChannels)
+                return 0;
             uint32_t const nBlockAlign = (wBlockAlign + ADPCM_BLOCKALIGN_CONVERSION_OFFSET) * nChannels;
             return nBlockAlign * 2 / uint32_t(nChannels) - 12;
         }
@@ -321,8 +325,11 @@ namespace
             switch (data.CompactFormat.wFormatTag)
             {
             case MINIWAVEFORMAT::TAG_ADPCM: {
-                uint32_t       duration = (length / data.CompactFormat.BlockAlign()) * data.CompactFormat.AdpcmSamplesPerBlock();
-                uint32_t const partial  = length % data.CompactFormat.BlockAlign();
+                uint32_t const blockAlign = data.CompactFormat.BlockAlign();
+                if (!blockAlign || !data.CompactFormat.nChannels)
+                    return 0;
+                uint32_t       duration = (length / blockAlign) * data.CompactFormat.AdpcmSamplesPerBlock();
+                uint32_t const partial  = length % blockAlign;
                 if (partial)
                 {
                     if (partial >= (7u * data.CompactFormat.nChannels))
@@ -332,7 +339,7 @@ namespace
             }
 
             case MINIWAVEFORMAT::TAG_WMA:
-                if (seekTable)
+                if (seekTable && data.CompactFormat.nChannels)
                 {
                     uint32_t const seekCount = *seekTable;
                     if (seekCount > 0)
@@ -353,9 +360,12 @@ namespace
                 }
                 return 0;
 
-            default:
-                return uint32_t(
-                    (uint64_t(length) * 8) / (uint64_t(data.CompactFormat.BitsPerSample()) * uint64_t(data.CompactFormat.nChannels)));
+            default: {
+                uint64_t const bitsPerSample = data.CompactFormat.BitsPerSample();
+                if (!bitsPerSample || !data.CompactFormat.nChannels)
+                    return 0;
+                return uint32_t((uint64_t(length) * 8) / (bitsPerSample * uint64_t(data.CompactFormat.nChannels)));
+            }
             }
         }
     };
