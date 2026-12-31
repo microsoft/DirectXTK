@@ -534,8 +534,10 @@ _Use_decl_annotations_ std::unique_ptr<Model> Model::CreateFromSDKMESH(ID3D11Dev
     }
 
     // Buffer data
+    if (header->NonBufferDataSize > dataSize - header->HeaderSize)
+        throw std::runtime_error("End of file");
     uint64_t const bufferDataOffset = header->HeaderSize + header->NonBufferDataSize;
-    if ((dataSize < bufferDataOffset) || (dataSize < bufferDataOffset + header->BufferDataSize))
+    if (header->BufferDataSize > dataSize - bufferDataOffset)
         throw std::runtime_error("End of file");
     uint8_t const* bufferData = meshData + bufferDataOffset;
 
@@ -563,7 +565,7 @@ _Use_decl_annotations_ std::unique_ptr<Model> Model::CreateFromSDKMESH(ID3D11Dev
                 throw std::runtime_error("VB too large for DirectX 11");
         }
 
-        if (dataSize < vh.DataOffset || (dataSize < vh.DataOffset + vh.SizeBytes))
+        if (vh.DataOffset < bufferDataOffset || vh.DataOffset > dataSize || vh.SizeBytes > (dataSize - vh.DataOffset))
             throw std::runtime_error("End of file");
 
         vbDecls[j]           = std::make_shared<ModelMeshPart::InputLayoutCollection>();
@@ -623,7 +625,7 @@ _Use_decl_annotations_ std::unique_ptr<Model> Model::CreateFromSDKMESH(ID3D11Dev
                 throw std::runtime_error("IB too large for DirectX 11");
         }
 
-        if (dataSize < ih.DataOffset || (dataSize < ih.DataOffset + ih.SizeBytes))
+        if (ih.DataOffset < bufferDataOffset || ih.DataOffset > dataSize || ih.SizeBytes > (dataSize - ih.DataOffset))
             throw std::runtime_error("End of file");
 
         if (ih.IndexType != DXUT::IT_16BIT && ih.IndexType != DXUT::IT_32BIT)
