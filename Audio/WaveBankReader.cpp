@@ -629,7 +629,7 @@ _Use_decl_annotations_ HRESULT WaveBankReader::Impl::Open(wchar_t const* szFileN
             return HRESULT_FROM_WIN32(ERROR_ARITHMETIC_OVERFLOW);
         }
 
-        if (namesBytes >= static_cast<DWORD>(expectedSize))
+        if (m_data.dwEntryNameElementSize > 0 && namesBytes >= static_cast<DWORD>(expectedSize))
         {
             std::unique_ptr<char[]> temp(new (std::nothrow) char[namesBytes]);
             if (!temp)
@@ -654,10 +654,11 @@ _Use_decl_annotations_ HRESULT WaveBankReader::Impl::Open(wchar_t const* szFileN
 
             for (uint32_t j = 0; j < m_data.dwEntryCount; ++j)
             {
-                const DWORD n = m_data.dwEntryNameElementSize * j;
+                size_t const n = size_t(m_data.dwEntryNameElementSize) * j;
 
-                char name[64] = {};
-                strncpy_s(name, &temp[n], sizeof(name));
+                char         name[64] = {};
+                size_t const copyLen  = std::min<size_t>(m_data.dwEntryNameElementSize, sizeof(name) - 1);
+                strncpy_s(name, sizeof(name), &temp[n], copyLen);
 
                 m_names[name] = j;
             }
