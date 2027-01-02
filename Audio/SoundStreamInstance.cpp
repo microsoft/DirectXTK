@@ -692,6 +692,11 @@ HRESULT SoundStreamInstance::Impl::PlayBuffers() noexcept
                         uint32_t const seekOffset
                             = (mPackets[k].startPosition + prevFrameStitchOffset + mPackets[k].audioBytes) / mBlockAlign;
                         assert(seekOffset > 0);
+                        if (seekOffset == 0 || seekOffset >= mSeekCount)
+                        {
+                            DebugTrace("ERROR: xWMA stitch packet seek offset out of bounds\n");
+                            return E_FAIL;
+                        }
                         mSeekTableCopy[0] = mSeekTable[seekOffset] - mSeekTable[seekOffset - 1];
 
                         ThrowIfFailed(mBase.voice->SubmitSourceBuffer(&buf, &wmaBuf));
@@ -707,7 +712,7 @@ HRESULT SoundStreamInstance::Impl::PlayBuffers() noexcept
             }
 
             // Compute valid audio bytes in our current packet.
-            valid = ((valid - thisFrameStitch) / mBlockAlign) * mBlockAlign;
+            valid = (valid > thisFrameStitch) ? (((valid - thisFrameStitch) / mBlockAlign) * mBlockAlign) : 0;
         }
 
         if (valid > 0)
@@ -729,9 +734,10 @@ HRESULT SoundStreamInstance::Impl::PlayBuffers() noexcept
                 wmaBuf.PacketCount = valid / mBlockAlign;
 
                 uint32_t const seekOffset = mPackets[mCurrentPlayBuffer].startPosition / mBlockAlign;
-                if (seekOffset > MAX_STREAMING_SEEK_PACKETS)
+                if (wmaBuf.PacketCount > MAX_STREAMING_SEEK_PACKETS || seekOffset >= mSeekCount
+                    || wmaBuf.PacketCount > (mSeekCount - seekOffset))
                 {
-                    DebugTrace("ERROR: xWMA packet seek count exceeds %zu\n", MAX_STREAMING_SEEK_PACKETS);
+                    DebugTrace("ERROR: xWMA packet seek count exceeds bounds\n");
                     return E_FAIL;
                 }
                 else if (seekOffset > 0)
